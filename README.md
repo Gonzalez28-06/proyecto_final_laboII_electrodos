@@ -12,7 +12,7 @@ Este repositorio contiene el informe científico, el código de simulación num�
 
 El objetivo es determinar la geometría óptima de dos electrodos abiertos sobre una lámina conductora rectangular homogénea de formato A4 ($29.7\,\mathrm{cm} \times 21.0\,\mathrm{cm}$) para generar un campo electrostático vertical uniforme $\mathbf{e}_{\mathrm{obj}} = (0,\, 0.750)$ en una región útil central de $8.0\,\mathrm{cm} \times 5.0\,\mathrm{cm}$, manteniendo libre de trazos un corredor lateral derecho de ancho $w_{\mathrm{corr}} \in \{4.0\,\mathrm{cm},\, 8.0\,\mathrm{cm}\}$ que comunica la región útil con el borde exterior. Los resultados numéricos se contrastan con mediciones experimentales en $33$ posiciones sobre papel conductor pintado con tinta metálica.
 
-* **Informe completo:** [`informe/informe_electrodos_2d.pdf`](informe/informe_electrodos_2d.pdf) (fuente en [`informe/informe_electrodos_2d.tex`](informe/informe_electrodos_2d.tex)).
+* **Informe completo:** [`informe_proyecto_final_labo_II.pdf`](informe/informe_proyecto_final_labo_II.pdf) (fuente en [`informe_proyecto_final_labo_II.tex`](informe/informe_proyecto_final_labo_II.tex)).
 
 ---
 
@@ -23,8 +23,8 @@ proyecto_final_laboII_electrodos/
 ├── README.md
 ├── requirements.txt
 ├── informe/
-│   ├── informe_electrodos_2d.pdf
-│   ├── informe_electrodos_2d.tex
+│   ├── informe_proyecto_final_labo_II.pdf
+│   ├── informe_proyecto_final_labo_II.tex
 │   └── fig*.png / .jpg
 ├── codigo/
 │   ├── parametros.py
