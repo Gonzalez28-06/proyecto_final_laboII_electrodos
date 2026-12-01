@@ -10,7 +10,7 @@
 
 Este repositorio contiene el informe científico, el código de simulación numérica, las plantillas constructivas a escala $1:1$ y los datos experimentales correspondientes al trabajo final sobre **diseño inverso de electrodos bidimensionales**.
 
-El objetivo es determinar la geometría óptima de dos electrodos abiertos sobre una lámina conductora rectangular homogénea de formato A4 ($29.7\,\mathrm{cm} \times 21.0\,\mathrm{cm}$) para generar un campo electrostático vertical uniforme $\mathbf{e}_{\mathrm{obj}} = (0,\, 0.750)$ en una región útil central de $8.0\,\mathrm{cm} \times 5.0\,\mathrm{cm}$, manteniendo libre de trazos un corredor lateral derecho de ancho $w_{\mathrm{corr}} \in \{4.0\,\mathrm{cm},\, 8.0\,\mathrm{cm}\}$ que comunica la región útil con el borde exterior. Los resultados numéricos se contrastan con mediciones experimentales en $33$ posiciones sobre papel conductor pintado con tinta metálica.
+El objetivo es determinar la geometría óptima de dos electrodos abiertos sobre una lámina conductora rectangular homogénea de formato A4 (29.7 cm × 21.0 cm) para generar un campo electrostático vertical uniforme **e**<sub>obj</sub> = (0, 0.750) en una región útil central de 8.0 cm × 5.0 cm, manteniendo libre de trazos un corredor lateral derecho de ancho *w*<sub>corr</sub> ∈ {4.0 cm, 8.0 cm} que comunica la región útil con el borde exterior. Los resultados numéricos se contrastan con mediciones experimentales en 33 posiciones sobre papel conductor pintado con tinta metálica.
 
 * **Informe completo:** [`informe_proyecto_final_labo_II.pdf`](informe/informe_proyecto_final_labo_II.pdf) (fuente en [`informe_proyecto_final_labo_II.tex`](informe/informe_proyecto_final_labo_II.tex)).
 
