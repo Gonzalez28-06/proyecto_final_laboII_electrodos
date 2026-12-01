@@ -1,0 +1,321 @@
+\documentclass[11pt, a4paper]{article}
+
+\usepackage[a4paper, margin=2.3cm]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage{lmodern}
+\usepackage{graphicx}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\setlist[itemize]{label=-, topsep=3pt, itemsep=2pt}
+\usepackage{hyperref}
+
+\definecolor{azulUNSa}{RGB}{20, 62, 110}
+\definecolor{grisTexto}{RGB}{60, 65, 75}
+\definecolor{fondoNota}{RGB}{244, 247, 250}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=azulUNSa,
+    urlcolor=azulUNSa,
+    citecolor=azulUNSa
+}
+
+\title{\textbf{Diseño inverso de electrodos bidimensionales para la generación de un campo electrostático uniforme con acceso lateral}}
+\author{Agustín González \\ \small Laboratorio II -- Facultad de Ciencias Exactas, Universidad Nacional de Salta}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Se estudia mediante modelización numérica y validación experimental sobre papel conductor el diseño inverso de electrodos bidimensionales destinados a generar un campo electrostático uniforme vertical $\mathbf{e}_{\mathrm{obj}} = (0,\, 0.750)$ en una región útil central de $8.0\,\mathrm{cm} \times 5.0\,\mathrm{cm}$ dentro de una hoja A4 ($29.7\,\mathrm{cm} \times 21.0\,\mathrm{cm}$), manteniendo libre de trazos un corredor lateral derecho de ancho $w_{\mathrm{corr}}$ que comunica la región útil con el borde exterior. El problema directo se formula mediante la ecuación de Laplace adimensional $\nabla^2 u = 0$ con condiciones de Dirichlet en los electrodos y de Neumann homogénea en el perímetro exterior aislado, resuelta mediante diferencias finitas centradas de segundo orden y sobrerrelajación sucesiva (SOR). La optimización de cinco parámetros geométricos independientes mediante búsqueda por coordenadas multi-arranque reduce el error cuadrático medio adimensional del campo en la malla base ($59 \times 42$) desde $\mathrm{RMS}_e = 0.1739$ en el diseño inicial hasta $\mathrm{RMS}_e = 0.0052$, superando en un $59.4\%$ el desempeño de electrodos rectos sometidos a las mismas restricciones ($\mathrm{RMS}_e = 0.0127$). El análisis comparativo para corredores de $w_{\mathrm{corr}} = 4.0\,\mathrm{cm}$ y $8.0\,\mathrm{cm}$ muestra que, para el objetivo $e_0 = 0.750$, la separación óptima ($d = 13.25\,\mathrm{cm}$) deja inactiva la restricción geométrica del acceso. Finalmente, la fabricación a escala $1:1$ con tinta conductora y el relevamiento de $33$ posiciones por montaje confirman experimentalmente que el campo vertical adimensional medio en la región útil mejora de $e_z = 0.98 \pm 0.07$ (diseño inicial) a $e_z = 0.81 \pm 0.09$ (diseño optimizado), verificando una reducción del $72\%$ en la desviación respecto del campo objetivo por encima de las incertidumbres experimentales.
+
+\vspace{6pt}
+\noindent\textbf{Palabras clave:} diseño inverso, electrostática 2D, ecuación de Laplace, diferencias finitas, búsqueda por coordenadas, papel conductor.
+\end{abstract}
+
+\section{Introducción}
+
+La generación de campos electrostáticos homogéneos en cavidades abiertas es un problema recurrente en dispositivos de deflexión, sensores capacitivos y cámaras de deriva, donde resulta indispensable conservar un acceso físico lateral libre de electrodos sin degradar la uniformidad del campo en la zona activa. A diferencia de un capacitor de placas planas infinitas, la finitud de los electrodos y la presencia de una abertura lateral introducen efectos de borde que curvan las superficies equipotenciales y generan componentes transversales no deseadas del campo.
+
+En el marco de los problemas inversos de diseño, en lugar de calcular el campo producido por una geometría dada, se busca determinar los parámetros geométricos de los electrodos que minimizan la discrepancia entre el campo simulado y una distribución objetivo prescrita, respetando restricciones físicas de realizabilidad y aislamiento \cite{guia_pi}. En régimen estacionario, una lámina conductora bidimensional homogénea de espesor uniforme obedece exactamente la misma ecuación de Laplace para el potencial eléctrico que un medio dieléctrico bidimensional libre de carga, lo que permite validar experimentalmente los diseños numéricos mediante trazos de tinta conductora sobre papel resistivo.
+
+\textbf{Pregunta física y objetivo.} El presente trabajo aborda la siguiente pregunta: \emph{¿cuánto puede mejorarse la uniformidad de un campo electrostático en una región central que debe permanecer accesible a través de un corredor lateral sin electrodos, y en qué medida dicha mejora es observable experimentalmente frente a las incertidumbres de fabricación y medición?} Para responderla, se propone: (i) implementar y verificar un solucionador numérico de la ecuación de Laplace en 2D; (ii) optimizar una familia de electrodos curvos abiertos de cinco parámetros y compararla contra electrodos rectos bajo las mismas restricciones; (iii) cuantificar el compromiso geométrico al variar el ancho del corredor lateral entre $4.0\,\mathrm{cm}$ y $8.0\,\mathrm{cm}$; y (iv) fabricar en hoja conductora A4 el diseño inicial y el optimizado para contrastar potenciales y estimaciones locales de campo en $33$ puntos de medición.
+
+\section{Metodología}
+
+\subsection{Modelo físico y formulación adimensional}
+
+Se considera una hoja conductora rectangular homogénea $\Omega = [-L_x/2,\, L_x/2] \times [-L_z/2,\, L_z/2]$ de formato A4 ($L_x = 29.7\,\mathrm{cm}$, $L_z = 21.0\,\mathrm{cm}$) en coordenadas cartesianas $(x, z)$, con el origen ubicado en el centro geométrico de la hoja. El problema representa una configuración estrictamente plana y no una sección meridional de un sistema axisimétrico.
+
+En ausencia de fuentes internas de corriente, la conservación de la densidad de corriente estacionaria $\mathbf{J} = \sigma \mathbf{E}$ con conductividad superficial $\sigma$ uniforme y $\mathbf{E} = -\nabla\varphi$ conduce a la ecuación de Laplace:
+\begin{equation}
+\frac{\partial^2 \varphi}{\partial x^2} + \frac{\partial^2 \varphi}{\partial z^2} = 0 \quad \text{en } \Omega \setminus (\Gamma_{\mathrm{sup}} \cup \Gamma_{\mathrm{inf}}),
+\label{eq:laplace_dim}
+\end{equation}
+sujeta a condiciones de Dirichlet en ambos electrodos conductores y de Neumann homogénea (flujo normal nulo, $\mathbf{J}\cdot\hat{\mathbf{n}} = 0$) en los cuatro bordes exteriores aislados de la hoja:
+\begin{equation}
+\varphi\big|_{\Gamma_{\mathrm{sup}}} = -\frac{V_0}{2}, \qquad \varphi\big|_{\Gamma_{\mathrm{inf}}} = +\frac{V_0}{2}, \qquad \left.\frac{\partial\varphi}{\partial n}\right|_{\partial\Omega} = 0.
+\label{eq:cc_dim}
+\end{equation}
+La elección $\varphi_{\mathrm{inf}} > \varphi_{\mathrm{sup}}$ orienta el campo eléctrico en la dirección $+z$. Para independizar la optimización geométrica de la tensión aplicada por la fuente, se introducen las variables adimensionales normalizadas mediante la longitud característica $l_{\mathrm{esc}} = 10.0\,\mathrm{cm}$ y la diferencia de potencial total $V_0$:
+\begin{equation}
+\xi = \frac{x}{l_{\mathrm{esc}}}, \qquad \zeta = \frac{z}{l_{\mathrm{esc}}}, \qquad u(\xi,\zeta) = \frac{\varphi(x,z)}{V_0}, \qquad \mathbf{e}(\xi,\zeta) = \frac{l_{\mathrm{esc}}}{V_0}\mathbf{E}(x,z) = -\tilde{\nabla} u.
+\label{eq:adim}
+\end{equation}
+En estas variables, el problema directo satisface $\partial^2 u/\partial \xi^2 + \partial^2 u/\partial \zeta^2 = 0$ con $u = -0.5$ en $\Gamma_{\mathrm{sup}}$ y $u = +0.5$ en $\Gamma_{\mathrm{inf}}$. En la simulación numérica se adopta como referencia nominal $V_0 = 10.0\,\mathrm{V}$ (mientras que en la validación experimental se escala mediante la diferencia de potencial real medida entre electrodos).
+
+\subsection{Regiones de diseño, parametrización geométrica y restricciones}
+
+Antes de iniciar la optimización se fijan las regiones geométricas sobre la hoja A4 (documentadas en \texttt{parametros.py}):
+\begin{itemize}
+    \item \textbf{Región útil central ($\Omega_u$):} rectángulo $[-4.0,\, +4.0]\,\mathrm{cm} \times [-2.5,\, +2.5]\,\mathrm{cm}$ ($w_{\mathrm{util}} = 8.0\,\mathrm{cm}$, $h_{\mathrm{util}} = 5.0\,\mathrm{cm}$), donde se exige el campo uniforme objetivo $\mathbf{e}_{\mathrm{obj}} = (0,\, e_0)$ con $e_0 = 0.750$.
+    \item \textbf{Corredor lateral derecho ($\Omega_c$):} banda $[+4.0,\, +14.85]\,\mathrm{cm} \times [-w_{\mathrm{corr}}/2,\, +w_{\mathrm{corr}}/2]$ que conecta la región útil con el borde derecho de la hoja, evaluada para dos anchos: $w_{\mathrm{corr}} \in \{4.0\,\mathrm{cm},\, 8.0\,\mathrm{cm}\}$.
+    \item \textbf{Envolvente constructiva:} ningún trazo conductor puede invadir $\Omega_u \cup \Omega_c$, superponerse con el otro electrodo ni acercarse a menos de $1.0\,\mathrm{cm}$ del borde exterior de la hoja ($|x| \le 13.85\,\mathrm{cm}$, $|z| \le 9.50\,\mathrm{cm}$), conservando una separación mínima de $1.0\,\mathrm{cm}$ respecto de los bordes de $\Omega_u$ y $0.2\,\mathrm{cm}$ respecto del corredor.
+\end{itemize}
+
+Se define una familia simétrica arriba-abajo de electrodos abiertos con ancho real de trazo $w_{\mathrm{trazo}} = 0.6\,\mathrm{cm}$ y cinco parámetros independientes $\mathbf{p} = (d,\, b_{\mathrm{izq}},\, b_{\mathrm{der}},\, c_{\mathrm{izq}},\, c_{\mathrm{der}})$: separación central $d$ entre ejes de electrodos, semilongitudes horizontales izquierda $b_{\mathrm{izq}}$ y derecha $b_{\mathrm{der}}$ (asimétricas para compensar la abertura lateral derecha), y deflexiones verticales cuadráticas $c_{\mathrm{izq}}$ y $c_{\mathrm{der}}$ en los extremos. La línea media del electrodo superior se describe por tramos para $-b_{\mathrm{izq}} \le x \le b_{\mathrm{der}}$ como:
+\begin{equation}
+z_{\mathrm{sup}}(x) = \begin{cases}
+\dfrac{d}{2} + c_{\mathrm{izq}}\left(\dfrac{x}{b_{\mathrm{izq}}}\right)^2, & -b_{\mathrm{izq}} \le x < 0, \\[8pt]
+\dfrac{d}{2} + c_{\mathrm{der}}\left(\dfrac{x}{b_{\mathrm{der}}}\right)^2, & 0 \le x \le b_{\mathrm{der}},
+\end{cases}
+\label{eq:curva_elec}
+\end{equation}
+y por simetría $z_{\mathrm{inf}}(x) = -z_{\mathrm{sup}}(x)$. Un nodo de malla $(x_i, z_j)$ pertenece a $\Gamma_{\mathrm{sup}}$ si $-b_{\mathrm{izq}} \le x_i \le b_{\mathrm{der}}$ y $|z_j - z_{\mathrm{sup}}(x_i)| \le w_{\mathrm{trazo}}/2 = 0.3\,\mathrm{cm}$ (análogo para $\Gamma_{\mathrm{inf}}$). Los electrodos rectos de referencia corresponden al subespacio restringido $c_{\mathrm{izq}} = c_{\mathrm{der}} = 0$.
+
+\subsection{Discretización numérica, optimización y verificaciones}
+
+El dominio se discretiza mediante una malla cartesiana de nodos centrados en celdas (\texttt{solver\_laplace.py}). La malla base de optimización consta de $N_x \times N_z = 59 \times 42$ nodos ($\Delta x = 5.03\,\mathrm{mm}$, $\Delta z = 5.00\,\mathrm{mm}$) y la malla fina de verificación consta de $118 \times 84$ nodos ($\Delta x = 2.52\,\mathrm{mm}$, $\Delta z = 2.50\,\mathrm{mm}$). El laplaciano se aproxima por diferencias finitas centradas de segundo orden y las condiciones de Neumann homogénea en el contorno exterior se implementan mediante nodos fantasma reflejados (cuya deducción discreta se detalla en el Apéndice~\ref{ap:neumann}). El sistema lineal resultante se resuelve mediante sobrerrelajación sucesiva (SOR) acelerada con factor $\omega_{\mathrm{SOR}} = 1.85$ hasta satisfacer $\max_{i,j} |u^{(k+1)}_{i,j} - u^{(k)}_{i,j}| < 10^{-8}$ en malla base ($5 \times 10^{-9}$ en malla fina). El campo adimensional en nodos libres se calcula mediante diferencias centradas de segundo orden (o unilaterales de segundo orden junto a los electrodos).
+
+Para el problema inverso (\texttt{optimizador\_electrodos.py}), se define la función objetivo como el promedio cuadrático del residuo vectorial del campo sobre los $M$ nodos interiores de la región útil $\Omega_u$:
+\begin{equation}
+J(\mathbf{p}) = \frac{1}{M}\sum_{m=1}^{M} \left[ \left(e_{x,m}^{\mathrm{sim}}(\mathbf{p}) - 0\right)^2 + \left(e_{z,m}^{\mathrm{sim}}(\mathbf{p}) - e_0\right)^2 \right], \qquad \mathrm{RMS}_e = \sqrt{J(\mathbf{p})}.
+\label{eq:costo}
+\end{equation}
+Dado que la rasterización del trazo de $0.6\,\mathrm{cm}$ sobre celdas de $\sim 0.5\,\mathrm{cm}$ introduce discontinuidades escalonadas en $J(\mathbf{p})$ cuando un borde cruza un nodo, los métodos basados en gradientes se estancan en mesetas locales \cite{guia_pi}. Por ello se emplea una \emph{búsqueda por coordenadas adaptativa} multi-arranque desde tres inicializaciones distintas ($\mathbf{p}^{(0)}_1$, $\mathbf{p}^{(0)}_2$, $\mathbf{p}^{(0)}_3$), reduciendo el paso normalizado de $0.18$ hasta $0.005$ con un presupuesto máximo de $220$ evaluaciones por arranque y penalización estricta fuera de la región factible.
+
+\subsection{Protocolo experimental en hoja conductora}
+
+Se imprimieron a escala real $1:1$ en papel A4 las plantillas con cuadrícula de $1.0\,\mathrm{cm}$ y subdivisión de $0.5\,\mathrm{cm}$ (\texttt{plantilla\_1a1\_inicial.pdf} y \texttt{plantilla\_1a1\_optimizada.pdf}), correspondientes al corredor de $w_{\mathrm{corr}} = 4.0\,\mathrm{cm}$. Se fabricaron dos hojas conductoras pintando con tinta metálica conductora de $6.0\,\mathrm{mm}$ de ancho el diseño inicial ($\mathbf{p}_{\mathrm{ini}}$) y el diseño curvo optimizado ($\mathbf{p}_{\mathrm{opt}}$).
+
+En cada montaje se conectó el borne negativo ($0\,\mathrm{V}$) de una fuente de corriente continua al electrodo superior (junto con el terminal \texttt{COM} del multímetro digital) y el borne positivo al electrodo inferior. Antes de relevar el papel libre, se midió el potencial en cuatro puntos a lo largo de cada electrodo para verificar su equipotencialidad y registrar la diferencia de potencial efectiva aplicada: $V_{0,\mathrm{ini}} = 15.69\,\mathrm{V}$ y $V_{0,\mathrm{opt}} = 15.62\,\mathrm{V}$. Las coordenadas de los $33$ puntos de medición (múltiplos exactos de $0.5\,\mathrm{cm}$ distribuídos en $\Omega_u$, el corredor lateral, cuatro puntos de control exterior y dos cruces locales de paso $\delta = 1.0\,\mathrm{cm}$ en $(0,0)$ y $(+3.0,\, 0)\,\mathrm{cm}$) se transfirieron desde la plantilla cuadriculada mediante punzonado suave sobre la hoja conductora, midiendo el potencial $\varphi_{\mathrm{med}}(x_k, z_k)$ con la punta positiva perpendicular al papel. Las incertidumbres experimentales estimadas son $\sigma_\varphi = 0.02\,\mathrm{V}$ en tensión y $\sigma_x = \sigma_z = 0.15\,\mathrm{cm}$ en posicionamiento.
+
+\section{Resultados}
+
+\subsection{Verificación analítica del solucionador}
+
+Como caso de referencia exacta se resolvió el problema unidimensional entre bordes horizontales fijos ($u(\xi, \pm 0.5\,L_z/l_{\mathrm{esc}}) = \mp 0.5$) con flujo normal nulo en los bordes verticales, cuya solución analítica es el perfil lineal $\varphi_{\mathrm{exact}}(z) = -V_0 z / L_z$. En la malla base ($59 \times 42$) el error absoluto máximo respecto de la solución analítica es $2.2 \times 10^{-8}\,\mathrm{V}$, mientras que al duplicar la resolución espacial ($118 \times 84$) desciende a $4.1 \times 10^{-10}\,\mathrm{V}$ (Figura~\ref{fig:verificacion}), confirmando que el residuo iterativo del algoritmo SOR no contamina la solución física.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.95\textwidth]{fig1_verificacion_analitica.png}
+    \caption{Verificación del solver SOR frente a la solución analítica lineal entre bordes fijos ($x = 0$). Izquierda: perfil de potencial en malla base ($59 \times 42$). Derecha: error absoluto en escala logarítmica para malla base y malla fina ($118 \times 84$).}
+    \label{fig:verificacion}
+\end{figure}
+
+\subsection{Optimización geométrica y efecto del ancho del corredor}
+
+La Tabla~\ref{tab:optimizacion} resume los parámetros geométricos y las métricas de desempeño en la región útil $\Omega_u$ (error $\mathrm{RMS}_e$, error máximo $\max_{\Omega_u} |\mathbf{e}-\mathbf{e}_{\mathrm{obj}}|$ y desviación angular máxima respecto de $+\hat{\mathbf{z}}$) tanto en malla base como reevaluados en malla fina, para ambos anchos de corredor lateral.
+
+\begin{table}[htbp]
+\centering
+\caption{Parámetros geométricos óptimos y métricas de uniformidad en la región útil $\Omega_u$ ($8.0 \times 5.0\,\mathrm{cm}$) para $e_0 = 0.750$.}
+\label{tab:optimizacion}
+\small
+\begin{tabular}{lccccccccccc}
+\toprule
+Caso ($w_{\mathrm{corr}}$) & $d$ & $b_{\mathrm{izq}}$ & $b_{\mathrm{der}}$ & $c_{\mathrm{izq}}$ & $c_{\mathrm{der}}$ & $\mathrm{RMS}_e$ & $\mathrm{Max}_e$ & $\Delta\theta_{\max}$ & $\mathrm{RMS}_e$ & $\mathrm{Max}_e$ & $\Delta\theta_{\max}$ \\
+ & [cm] & [cm] & [cm] & [cm] & [cm] & (base) & (base) & (base) [$^\circ$] & (fino) & (fino) & (fino) [$^\circ$] \\
+\midrule
+Inicial ($4.0\,\mathrm{cm}$) & $10.45$ & $6.73$ & $7.05$ & $+0.74$ & $+0.89$ & $0.1739$ & $0.2030$ & $7.72$ & $0.1774$ & $0.2063$ & $7.83$ \\
+Recto opt. ($4.0\,\mathrm{cm}$) & $13.25$ & $10.85$ & $10.85$ & $0.00$ & $0.00$ & $0.0127$ & $0.0175$ & $0.61$ & $0.0320$ & $0.0398$ & $0.62$ \\
+Curvo opt. ($4.0\,\mathrm{cm}$) & $13.25$ & $8.27$ & $9.04$ & $-0.21$ & $-0.30$ & $0.0052$ & $0.0157$ & $0.89$ & $0.0290$ & $0.0381$ & $0.89$ \\
+\midrule
+Recto opt. ($8.0\,\mathrm{cm}$) & $13.25$ & $10.85$ & $10.85$ & $0.00$ & $0.00$ & $0.0127$ & $0.0175$ & $0.61$ & $0.0320$ & $0.0398$ & $0.62$ \\
+Curvo opt. ($8.0\,\mathrm{cm}$) & $13.25$ & $8.27$ & $9.04$ & $-0.21$ & $-0.30$ & $0.0052$ & $0.0157$ & $0.89$ & $0.0290$ & $0.0381$ & $0.89$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Como muestra la Figura~\ref{fig:corredor4}, la geometría inicial coloca los electrodos demasiado próximos ($d = 10.45\,\mathrm{cm}$) y curvados hacia afuera ($c_{\mathrm{izq}}, c_{\mathrm{der}} > 0$), generando un campo vertical excesivo en el centro y fuerte curvatura en los extremos ($\mathrm{RMS}_e = 0.1739$, $\Delta\theta_{\max} = 7.72^\circ$). La optimización separa los trazos hasta $d = 13.25\,\mathrm{cm}$, extiende ligeramente el tramo derecho hacia la boca del pasillo ($b_{\mathrm{der}} = 9.04\,\mathrm{cm} > b_{\mathrm{izq}} = 8.27\,\mathrm{cm}$) e introduce una leve concavidad negativa ($c_{\mathrm{izq}} = -0.21\,\mathrm{cm}$, $c_{\mathrm{der}} = -0.30\,\mathrm{cm}$) que compensa la fuga de líneas de campo por el corredor abierto. Con ello, el error $\mathrm{RMS}_e$ en malla base se reduce un $97.0\%$ respecto del diseño inicial y un $59.4\%$ respecto de los electrodos rectos optimizados ($0.0052$ frente a $0.0127$), conservando también un menor error al reevaluar en malla fina ($0.0290$ frente a $0.0320$).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.98\textwidth]{fig2_comparacion_corredor_4cm.png}
+    \caption{Comparación de potencial $\varphi$ (fila superior, con líneas equipotenciales) y mapa de error adimensional $|\mathbf{e}-\mathbf{e}_{\mathrm{obj}}|$ con vectores de campo (fila inferior) para el corredor $w_{\mathrm{corr}} = 4.0\,\mathrm{cm}$. De izquierda a derecha: geometría inicial, electrodos rectos optimizados y electrodos curvos optimizados.}
+    \label{fig:corredor4}
+\end{figure}
+
+Al comparar los resultados para $w_{\mathrm{corr}} = 4.0\,\mathrm{cm}$ y $w_{\mathrm{corr}} = 8.0\,\mathrm{cm}$ (Figura~\ref{fig:costo_acceso}), ambos casos convergen exactamente a la misma solución óptima. Físicamente, la exigencia de obtener $e_0 = 0.750$ con $u \in [-0.5, +0.5]$ fija la separación óptima en $d = 13.25\,\mathrm{cm}$, por lo que el borde interior de los electrodos queda ubicado en $|z| \ge 6.03\,\mathrm{cm}$. Dado que incluso para el corredor ancho ($w_{\mathrm{corr}} = 8.0\,\mathrm{cm}$, semiancho $4.0\,\mathrm{cm}$) la restricción de acceso exige $|z| \ge 4.20\,\mathrm{cm}$, la restricción del pasillo resulta \emph{no activa} en el óptimo.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.92\textwidth]{fig5_costo_acceso_lateral.png}
+    \caption{Comparación del error $\mathrm{RMS}_e$ (izquierda) y la desviación angular máxima (derecha) en la región útil entre electrodos rectos y curvos optimizados para los dos anchos de corredor lateral estudiados.}
+    \label{fig:costo_acceso}
+\end{figure}
+
+\subsection{Validación experimental en hoja conductora A4}
+
+Los $33$ potenciales medidos en ambos montajes experimentales (tabulados íntegramente en el Apéndice~\ref{ap:datos}) se contrastaron contra los valores adimensionales simulados $u_{\mathrm{sim}}(x_k, z_k)$ mediante un ajuste lineal $\varphi_{\mathrm{med}} = \varphi_{\mathrm{off}} + V_{\mathrm{eff}}\,u_{\mathrm{sim}}$ que permite absorber el desplazamiento del plano medio y las caídas en los contactos sin imponer la simulación sobre los datos. Como muestra la Figura~\ref{fig:val_pot}, las mediciones en las tres zonas (región útil, corredor lateral y exterior) siguen linealmente la predicción de Laplace con coeficientes de determinación $R^2 = 0.9823$ ($\mathrm{RMSE} = 0.28\,\mathrm{V}$) para el diseño inicial y $R^2 = 0.9682$ ($\mathrm{RMSE} = 0.33\,\mathrm{V}$) para el optimizado.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.96\textwidth]{fig6_validacion_potencial_exp.png}
+    \caption{Potencial experimental $\varphi_{\mathrm{med}}$ frente al potencial adimensional simulado $u_{\mathrm{sim}}$ en los $33$ puntos relevados (región útil, corredor lateral, control exterior y cruces locales). Izquierda: diseño inicial ($V_{0,\mathrm{fuente}} = 15.69\,\mathrm{V}$). Derecha: diseño curvo optimizado ($V_{0,\mathrm{fuente}} = 15.62\,\mathrm{V}$).}
+    \label{fig:val_pot}
+\end{figure}
+
+A partir de las cinco columnas verticales de la región útil ($x \in \{-3.0, -1.5, 0.0, +1.5, +3.0\}\,\mathrm{cm}$, con separación $\Delta z = 3.0\,\mathrm{cm}$ entre $z = -1.5\,\mathrm{cm}$ y $z = +1.5\,\mathrm{cm}$) y de las dos cruces locales ($\delta = 1.0\,\mathrm{cm}$), se estimaron las componentes del campo experimental normalizadas por $V_{0,\mathrm{fuente}}$ (Tabla~\ref{tab:exp} y Figura~\ref{fig:val_campo}).
+
+\begin{table}[htbp]
+\centering
+\caption{Resumen de la validación experimental ($33$ puntos por diseño, corredor $w_{\mathrm{corr}} = 4.0\,\mathrm{cm}$, magnitudes de campo adimensionales y dimensionales).}
+\label{tab:exp}
+\small
+\begin{tabular}{lccc}
+\toprule
+Magnitud / Métrica experimental [unidad] & Diseño Inicial & Diseño Optimizado & Objetivo / Simulación \\
+\midrule
+Tensión de fuente medida $V_{0,\mathrm{fuente}}$ [V] & $15.69 \pm 0.03$ & $15.62 \pm 0.03$ & --- \\
+Ajuste lineal $\varphi_{\mathrm{off}} + V_{\mathrm{eff}}\,u_{\mathrm{sim}}$ [V] & $7.58 + 14.62\,u_{\mathrm{sim}}$ & $7.02 + 15.38\,u_{\mathrm{sim}}$ & $V_0/2 + V_0\,u_{\mathrm{sim}}$ \\
+RMSE potencial global ($33$ puntos) [V] & $0.3$ ($2\%\,V_0$) & $0.3$ ($2\%\,V_0$) & $0.0$ \\
+$e_z$ promedio en región útil [adim.] & $0.98 \pm 0.07$ & $0.81 \pm 0.09$ & $0.750$ \\
+$E_z$ promedio en región útil [V/m] & $154 \pm 10$ & $127 \pm 10$ & $117.2$ \\
+$e_z$ en eje central ($x = 0.0\,\mathrm{cm}$) [adim.] & $0.90 \pm 0.06$ & $0.74 \pm 0.06$ & $0.750$ \\
+$e_z$ en borde de acceso ($x = +3.0\,\mathrm{cm}$) [adim.] & $1.00 \pm 0.06$ & $0.71 \pm 0.06$ & $0.750$ \\
+Cruz local centro $(0,0)$: $(e_x,\, e_z)$ [adim.] & $(-0.3,\, +1.0) \pm 0.2$ & $(-0.5,\, +0.7) \pm 0.2$ & $(0.00,\, 0.750)$ \\
+Cruz local boca $(+3.0,0)$: $(e_x,\, e_z)$ [adim.] & $(+0.3,\, +1.2) \pm 0.2$ & $(-0.1,\, +1.1) \pm 0.2$ & $(0.00,\, 0.750)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.92\textwidth]{fig7_campo_experimental_region_util.png}
+    \caption{Perfil experimental del campo vertical adimensional $e_z = l_{\mathrm{esc}} E_z / V_{0,\mathrm{fuente}}$ a lo largo de la región útil (estimado sobre $\Delta z = 3.0\,\mathrm{cm}$ con barras de incertidumbre propagada $\pm 0.06$) comparado con la simulación y el objetivo $e_0 = 0.750$.}
+    \label{fig:val_campo}
+\end{figure}
+
+\section{Discusión}
+
+\subsection{Interpretación física de la mejora numérica y experimental}
+
+Los resultados experimentales confirman la predicción numérica: al reemplazar la geometría inicial por el diseño curvo optimizado, el campo vertical adimensional medio en la región útil desciende de $e_z = 0.98 \pm 0.07$ ($153.5\,\mathrm{V/m}$) a $e_z = 0.81 \pm 0.09$ ($126.9\,\mathrm{V/m}$), acercándose al objetivo $e_0 = 0.750$ ($117.2\,\mathrm{V/m}$) y reduciendo en un $72\%$ el error medio de amplitud. En particular, en la columna central ($x = 0$) se mide $e_z = 0.741 \pm 0.057$, indistinguible del valor teórico dentro de la incertidumbre experimental. La separación entre los promedios experimentales de ambos montajes ($\Delta e_z = 0.17$) supera ampliamente las barras de error propagadas, validando la efectividad del diseño inverso en laboratorio.
+
+Asimismo, el comportamiento en las zonas exteriores y el pasillo coincide con la física de la ecuación de Laplace: en los puntos de control próximos a los trazos ($z = \pm 4.0\,\mathrm{cm}$), los potenciales medidos en el montaje optimizado ($2.82\,\mathrm{V}$, $2.51\,\mathrm{V}$ y $11.95\,\mathrm{V}$) se acercan al potencial medio respecto del inicial ($2.33\,\mathrm{V}$, $2.13\,\mathrm{V}$ y $12.83\,\mathrm{V}$), reflejando directamente la mayor separación entre electrodos ($13.25\,\mathrm{cm}$ frente a $10.45\,\mathrm{cm}$).
+
+\subsection{Separación de errores y coherencia modelo--experimento}
+
+Siguiendo los criterios de validación numérica y experimental \cite{linieamientos}, las discrepancias observadas se descomponen en tres fuentes independientes:
+
+\begin{enumerate}
+    \item \textbf{Error iterativo frente a error de discretización espacial:} El error iterativo del método SOR ($\sim 10^{-8}\,\mathrm{V}$) es cinco órdenes de magnitud menor que el error de discretización. Al refinar la malla a la mitad del paso ($\Delta x = 2.52\,\mathrm{mm}$), el $\mathrm{RMS}_e$ del diseño curvo optimizado pasa de $0.0052$ a $0.0290$ (y el del recto de $0.0127$ a $0.0320$). Esto evidencia que parte de la mejora extrema en malla gruesa aprovecha posiciones discretas específicas de los nodos, aunque la superioridad del diseño curvo sobre el recto se conserva en ambas resoluciones.
+    \item \textbf{Relación entre el ancho de pintada y la celda de malla (rasterización):} El ancho real del trazo conductor ($w_{\mathrm{trazo}} = 6.0\,\mathrm{mm}$) es comparable al paso de la malla base ($\Delta x \approx \Delta z \approx 5.0\,\mathrm{mm}$, relación $w_{\mathrm{trazo}}/\Delta z \approx 1.2$). En consecuencia, la máscara binaria asigna potencial fijo a una franja de apenas un nodo de espesor y aproxima la curva suave (\ref{eq:curva_elec}) mediante escalones discretos (visibles en las plantillas $1:1$ y en las mesetas escalonadas de convergencia). En la hoja conductora real, en cambio, el trazo pintado posee bordes continuos que suavizan las singularidades de esquina, además de presentar ligeras irregularidades manuales de espesor y conductividad superficial.
+    \item \textbf{Incertidumbres experimentales y resistencia de contacto:} La propagación de errores sobre $E_z = -\Delta\varphi / \Delta z$ muestra que el término dominante no es la resolución del voltímetro ($\sigma_\varphi = 0.02\,\mathrm{V}$), sino la incertidumbre de posicionamiento por punzonado a través de la plantilla cuadriculada ($\sigma_z = 0.15\,\mathrm{cm}$, $\sigma_{\Delta z} = \sqrt{2}\,\sigma_z = 0.21\,\mathrm{cm}$). En las cruces locales de paso corto ($\delta = 1.0\,\mathrm{cm}$), el error relativo geométrico ($\sigma_{\Delta z}/\delta \approx 21\%$) amplifica la dispersión del campo estimado ($\pm 0.16$ en $e_x, e_z$), explicando la mayor variabilidad de las estimaciones puntualizadas en $(0,0)$ y $(+3.0, 0)$ frente a las diferencias sobre $\Delta z = 3.0\,\mathrm{cm}$ ($\pm 0.057$ en $e_z$). Por otro lado, los ajustes lineales de potencial revelan caídas óhmicas en las pinzas de conexión: una caída simétrica de $\approx 0.53\,\mathrm{V}$ por borne en el diseño inicial ($V_{\mathrm{eff}} = 14.62\,\mathrm{V} < 15.69\,\mathrm{V}$) y una caída localizada en el contacto superior de $\approx 0.8\,\mathrm{V}$ en el diseño optimizado ($\varphi_{\mathrm{off}} = 7.02\,\mathrm{V}$ frente a $7.81\,\mathrm{V}$).
+\end{enumerate}
+
+\section{Conclusiones}
+
+Se implementó, verificó y validó experimentalmente un esquema de diseño inverso de electrodos bidimensionales para generar un campo electrostático uniforme $\mathbf{e}_{\mathrm{obj}} = (0,\, 0.750)$ en una cavidad central de $8.0 \times 5.0\,\mathrm{cm}$ con acceso lateral abierto en formato A4. La optimización de cinco parámetros mediante búsqueda por coordenadas multi-arranque redujo el error $\mathrm{RMS}_e$ en un $97.0\%$ respecto del diseño inicial y superó en un $59.4\%$ a los electrodos rectos bajo idénticas restricciones, demostrando además que para $e_0 = 0.750$ el ancho del corredor ($4.0\,\mathrm{cm}$ vs. $8.0\,\mathrm{cm}$) no restringe la separación óptima de placas ($d = 13.25\,\mathrm{cm}$).
+
+La contrastación experimental sobre $33$ puntos por montaje en hoja conductora confirmó una alta linealidad frente al modelo de Laplace ($R^2 > 0.968$) y verificó que el diseño optimizado reduce el campo vertical adimensional medio de $e_z = 0.98 \pm 0.07$ a $e_z = 0.81 \pm 0.09$ (error relativo del $8\%$ respecto del objetivo, acotado por la incertidumbre propagada del $7\%\text{--}11\%$). El análisis de fuentes de error permite justificar esta discrepancia residual sin atribuirla a fallas del modelo físico: mientras que el error iterativo ($\sim 10^{-8}\,\mathrm{V}$) es despreciable, la errorización residual proviene de la discretización en escalera de un trazo continuo de $6.0\,\mathrm{mm}$ sobre celdas de $5.0\,\mathrm{mm}$, de las caídas óhmicas en las pinzas de contacto ($\sim 0.5\text{--}0.8\,\mathrm{V}$), de las variaciones manuales de espesor de la tinta metálica y, fundamentalmente, de la incertidumbre de posicionamiento por punzonado ($\sigma_z = 0.15\,\mathrm{cm}$), que domina sobre el ruido del voltímetro y amplifica especialmente las derivadas locales de paso corto.
+
+\section*{Reproducibilidad y organización del repositorio}
+
+El código fuente completo, las plantillas vectoriales a escala $1:1$, los datos crudos de laboratorio y los scripts de generación de figuras se encuentran disponibles y organizados de forma reproducible en el repositorio GitHub del proyecto \cite{repo_github}:
+\begin{center}
+\url{https://github.com/Gonzalez28-06/proyecto_final_laboII_electrodos}
+\end{center}
+La estructura modular del repositorio comprende los siguientes archivos principales:
+\begin{itemize}
+    \item \texttt{parametros.py}: dimensiones de la hoja A4, regiones $\Omega_u$ y $\Omega_c$, cotas geométricas, tolerancias del solver y parámetros de inicialización.
+    \item \texttt{geometria\_electrodos.py}: parametrización cuadrática por tramos, verificación de restricciones y rasterización de trazos de ancho $w_{\mathrm{trazo}} = 0.6\,\mathrm{cm}$.
+    \item \texttt{solver\_laplace.py}: discretización por diferencias finitas con bordes Neumann homogéneos, iteración SOR y cálculo del campo $\mathbf{e}$.
+    \item \texttt{optimizador\_electrodos.py}, \texttt{graficos\_y\_exportacion.py} y \texttt{main.py}: verificación analítica, optimización multi-arranque por búsqueda de coordenadas, generación de figuras y exportación de resultados (\texttt{resultados\_optimizacion.csv}, \texttt{puntos\_medicion\_lab.csv} y plantillas PDF $1:1$).
+\end{itemize}
+
+\begin{thebibliography}{9}
+\bibitem{guia_pi} J. Gutiérrez, \emph{Ajustar una curva, ajustar un modelo: De una oscilación amortiguada al diseño de electrodos}, Apunte de cátedra de Laboratorio II, Facultad de Ciencias Exactas, Universidad Nacional de Salta, 2026.
+\bibitem{linieamientos} J. Gutiérrez, \emph{Lineamientos de trabajo final y presentación científica}, Laboratorio II, Facultad de Ciencias Exactas, Universidad Nacional de Salta, 2026.
+\bibitem{repo_github} A. González, \emph{Repositorio reproducible: Diseño inverso de electrodos 2D con acceso lateral}, GitHub, 2026. Disponible en: \url{https://github.com/Gonzalez28-06/proyecto_final_laboII_electrodos}.
+\end{thebibliography}
+
+\clearpage
+\appendix
+\section*{Apéndices}
+\addcontentsline{toc}{section}{Apéndices}
+
+\section{Deducción discreta de la condición de Neumann homogénea}
+\label{ap:neumann}
+
+En los cuatro bordes exteriores aislados de la hoja conductora no circula corriente normal hacia el exterior, por lo que $\partial u / \partial n = 0$ en $\partial\Omega$. Consideremos un nodo interior adyacente al borde izquierdo ($\xi = \xi_0$, índice $i = 0$) en una malla uniforme de paso $\Delta\xi$. Introduciendo un nodo ficticio exterior $\xi_{-1} = \xi_0 - \Delta\xi$, la aproximación centrada de segundo orden de la derivada normal en $\xi_0$ establece:
+\begin{equation}
+\left.\frac{\partial u}{\partial\xi}\right|_{0,j} = \frac{u_{1,j} - u_{-1,j}}{2\Delta\xi} + O(\Delta\xi^2) = 0 \implies u_{-1,j} = u_{1,j}.
+\label{eq:fantasma}
+\end{equation}
+Sustituyendo (\ref{eq:fantasma}) en el operador laplaciano discreto de cinco puntos evaluado en el nodo de borde $(0, j)$:
+\begin{equation}
+\frac{u_{-1,j} - 2u_{0,j} + u_{1,j}}{\Delta\xi^2} + \frac{u_{0,j+1} - 2u_{0,j} + u_{0,j-1}}{\Delta\zeta^2} = 0 \implies \frac{2(u_{1,j} - u_{0,j})}{\Delta\xi^2} + \frac{u_{0,j+1} - 2u_{0,j} + u_{0,j-1}}{\Delta\zeta^2} = 0.
+\end{equation}
+Despejando $u_{0,j}$ se obtiene la regla de actualización de Gauss-Seidel/SOR para el borde oeste (y análogamente para los bordes este, norte y sur, duplicando el coeficiente del vecino interior perpendicular al contorno sin imponer potencial nulo en los bordes).
+
+\section{Tabla completa de mediciones experimentales}
+\label{ap:datos}
+
+La Tabla~\ref{tab:datos_completos} reúne los $33$ puntos relevados en laboratorio para ambos montajes ($w_{\mathrm{corr}} = 4.0\,\mathrm{cm}$), junto con las predicciones simuladas en las mismas coordenadas (expresadas en potencial adimensional $u_{\mathrm{sim}} \in [-0.5, +0.5]$).
+
+\begin{table}[htbp]
+\centering
+\caption{Registro experimental completo de potenciales $\varphi_{\mathrm{med}}$ y valores simulados $u_{\mathrm{sim}}$ en los $33$ puntos de control (múltiplos de $0.5\,\mathrm{cm}$).}
+\label{tab:datos_completos}
+\scriptsize
+\begin{tabular}{clcccccc}
+\toprule
+\# & Zona & $x$ [cm] & $z$ [cm] & $u_{\mathrm{sim,ini}}$ & $\varphi_{\mathrm{med,ini}}$ [V] & $u_{\mathrm{sim,opt}}$ & $\varphi_{\mathrm{med,opt}}$ [V] \\
+\midrule
+1 & Región útil & $-3.00$ & $-1.50$ & $+0.1419$ & $9.66$ & $+0.1149$ & $9.10$ \\
+2 & Región útil & $-3.00$ & $0.00$ & $0.0000$ & $7.62$ & $0.0000$ & $7.05$ \\
+3 & Región útil & $-3.00$ & $+1.50$ & $-0.1419$ & $4.65$ & $-0.1149$ & $5.32$ \\
+4 & Región útil & $-1.50$ & $-1.50$ & $+0.1419$ & $9.89$ & $+0.1157$ & $8.65$ \\
+5 & Región útil & $-1.50$ & $0.00$ & $0.0000$ & $7.66$ & $0.0000$ & $6.96$ \\
+6 & Región útil & $-1.50$ & $+1.50$ & $-0.1419$ & $5.52$ & $-0.1157$ & $4.34$ \\
+7 & Región útil & $0.00$ & $-1.50$ & $+0.1438$ & $9.89$ & $+0.1160$ & $8.62$ \\
+8 & Región útil (centro) & $0.00$ & $0.00$ & $0.0000$ & $7.32$ & $0.0000$ & $7.30$ \\
+9 & Región útil & $0.00$ & $+1.50$ & $-0.1438$ & $5.67$ & $-0.1160$ & $5.15$ \\
+10 & Región útil & $+1.50$ & $-1.50$ & $+0.1419$ & $9.66$ & $+0.1160$ & $9.55$ \\
+11 & Región útil & $+1.50$ & $0.00$ & $0.0000$ & $7.74$ & $0.0000$ & $6.98$ \\
+12 & Región útil & $+1.50$ & $+1.50$ & $-0.1419$ & $4.95$ & $-0.1160$ & $5.38$ \\
+13 & Región útil & $+3.00$ & $-1.50$ & $+0.1376$ & $9.91$ & $+0.1160$ & $8.40$ \\
+14 & Región útil & $+3.00$ & $0.00$ & $0.0000$ & $7.62$ & $0.0000$ & $7.31$ \\
+15 & Región útil & $+3.00$ & $+1.50$ & $-0.1376$ & $5.20$ & $-0.1160$ & $5.09$ \\
+16 & Corredor lateral & $+5.50$ & $-1.00$ & $+0.0825$ & $8.87$ & $+0.0764$ & $8.05$ \\
+17 & Corredor lateral & $+5.50$ & $+1.00$ & $-0.0825$ & $6.33$ & $-0.0764$ & $5.19$ \\
+18 & Corredor lateral & $+9.00$ & $-1.00$ & $+0.0609$ & $8.23$ & $+0.0680$ & $7.89$ \\
+19 & Corredor lateral & $+9.00$ & $+1.00$ & $-0.0609$ & $6.73$ & $-0.0680$ & $6.20$ \\
+20 & Corredor lateral & $+13.00$ & $-1.00$ & $+0.0446$ & $8.21$ & $+0.0562$ & $8.24$ \\
+21 & Corredor lateral & $+13.00$ & $+1.00$ & $-0.0446$ & $7.02$ & $-0.0562$ & $6.17$ \\
+22 & Exterior (control) & $-6.50$ & $0.00$ & $0.0000$ & $7.33$ & $0.0000$ & $6.80$ \\
+23 & Exterior (control) & $-3.00$ & $+4.00$ & $-0.3765$ & $2.33$ & $-0.3081$ & $2.82$ \\
+24 & Exterior (control) & $0.00$ & $+4.00$ & $-0.3935$ & $2.13$ & $-0.3095$ & $2.51$ \\
+25 & Exterior (control) & $+3.00$ & $-4.00$ & $+0.3765$ & $12.83$ & $+0.3097$ & $11.95$ \\
+26 & Cruz centro (der.) & $+0.50$ & $0.00$ & $0.0000$ & $8.10$ & $0.0000$ & $7.30$ \\
+27 & Cruz centro (izq.) & $-0.50$ & $0.00$ & $0.0000$ & $7.70$ & $0.0000$ & $6.60$ \\
+28 & Cruz centro (arr.) & $0.00$ & $+0.50$ & $-0.0479$ & $6.80$ & $-0.0387$ & $6.40$ \\
+29 & Cruz centro (ab.) & $0.00$ & $-0.50$ & $+0.0479$ & $8.38$ & $+0.0387$ & $7.52$ \\
+30 & Cruz boca (der.) & $+3.50$ & $0.00$ & $0.0000$ & $7.24$ & $0.0000$ & $6.94$ \\
+31 & Cruz boca (izq.) & $+2.50$ & $0.00$ & $0.0000$ & $7.70$ & $0.0000$ & $6.82$ \\
+32 & Cruz boca (arr.) & $+3.00$ & $+0.50$ & $-0.0459$ & $6.75$ & $-0.0387$ & $6.30$ \\
+33 & Cruz boca (ab.) & $+3.00$ & $-0.50$ & $+0.0459$ & $8.67$ & $+0.0387$ & $8.00$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\end{document}
