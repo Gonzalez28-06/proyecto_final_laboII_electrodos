@@ -21,19 +21,19 @@ El objetivo es determinar la geometría óptima de dos electrodos abiertos sobre
 ```text
 proyecto_final_laboII_electrodos/
 ├── README.md
-├── requirements.txt
 ├── informe/
 │   ├── informe_proyecto_final_labo_II.pdf
 │   ├── informe_proyecto_final_labo_II.tex
 │   └── fig*.png / .jpg
 ├── codigo/
+│   ├── requirements.txt
 │   ├── parametros.py
 │   ├── geometria_electrodos.py
 │   ├── solver_laplace.py
 │   ├── optimizador_electrodos.py
 │   ├── graficos_y_exportacion.py
-│   ├── main.py
-│   └── analisis_experimental.py
+│   ├── analisis_experimental.py
+│   └── main.py
 ├── datos/
 │   ├── originales/
 │   │   └── mediciones_crudas_lab.csv
@@ -55,10 +55,8 @@ proyecto_final_laboII_electrodos/
 El proyecto requiere **Python 3.10+** y las bibliotecas científicas `numpy`, `scipy` y `matplotlib`. Desde la carpeta raíz del repositorio, instalar dependencias con:
 
 ```bash
-pip install -r requirements.txt
+pip install -r codigo/requirements.txt
 ```
-*(Si se ejecuta desde adentro de `codigo/`, utilizar `pip install -r ../requirements.txt`).*
-
 ---
 
 ## Instrucciones de ejecución
